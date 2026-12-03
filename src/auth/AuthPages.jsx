@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowUpRight, LogOut, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import FormattedText from '../components/FormattedText'
 
 function AuthForm({ mode }) {
   const isSignup = mode === 'signup'
@@ -125,9 +126,9 @@ function UserDashboard() {
   return <main className="dashboard">
     <div className="dashboard-top"><div><span className="eyebrow">SynSphere account</span><h1>Your dashboard</h1></div><button className="button ghost" type="button" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
     {error && <div className="form-error" role="alert">{error}</div>}
-    <section className="user-account-card">
+    <section className="user-account-card glass-surface glass-card">
       <div className="user-account-icon"><UserRound size={22} aria-hidden="true" /></div>
-      <div><span className="eyebrow">Account details</span><h2>{fullName || 'SynSphere user'}</h2><p>{session.user.email}</p></div>
+      <div><span className="eyebrow">Account details</span><h2><FormattedText>{fullName || 'SynSphere user'}</FormattedText></h2><p><FormattedText>{session.user.email}</FormattedText></p></div>
     </section>
   </main>
 }
