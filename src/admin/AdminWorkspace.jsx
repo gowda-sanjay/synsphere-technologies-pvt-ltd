@@ -5,14 +5,28 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { getManagedProjectImagePath, removeProjectImage, uploadProjectImage, validateProjectImage } from '../lib/projectImages'
 import { Logo } from '../components/SiteChrome'
 import WebsiteStatistics from './WebsiteStatistics'
+import PartnerManagement from './PartnerManagement'
+import JobVacancyManagement from './JobVacancyManagement'
+import JobApplicationsManagement from './JobApplicationsManagement'
 
 const statuses = ['New', 'Contacted', 'In Discussion', 'Proposal Sent', 'Won', 'Lost']
 const emptyProject = { title: '', description: '', category: '', technologies: '', image_url: '', featured: false }
 const ADMIN_EMAIL = 'sanjaygowdaca5@gmail.com'
+const dashboardSections = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'enquiries', label: 'Enquiries' },
+  { id: 'contact-messages', label: 'Contact Messages' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'partners', label: 'Partners' },
+  { id: 'careers-vacancies', label: 'Careers / Vacancies' },
+  { id: 'job-applications', label: 'Job Applications' },
+  { id: 'website-statistics', label: 'Website Statistics' },
+]
 
 function AdminWorkspace() {
   const [session, setSession] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
+  const [activeSection, setActiveSection] = useState('overview')
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
   const [authError, setAuthError] = useState('')
@@ -211,7 +225,164 @@ function AdminWorkspace() {
   const newCount = enquiries.filter((item) => item.status === 'New').length
   const discussionCount = enquiries.filter((item) => item.status === 'In Discussion').length
 
-  return <main className="dashboard"><div className="dashboard-top"><div><span className="eyebrow">Synsphere workspace</span><h1>Good morning, team.</h1></div><div className="hero-actions"><button className="button ghost" onClick={loadWorkspace}><RefreshCw size={15} /> Refresh</button><button className="button ghost" onClick={() => supabase.auth.signOut()}><LogOut size={15} /> Sign out</button></div></div>{authError && <div className="form-error" role="alert">{authError}</div>}{message && <div className="success"><Check size={16} /> {message}</div>}<WebsiteStatistics onMessage={setMessage} /><div className="dashboard-stats">{[[enquiries.length, 'Total enquiries'], [newCount, 'New enquiries'], [discussionCount, 'In discussion'], [projects.length, 'Total projects'], [contacts.length, 'Contact messages']].map(([value, label]) => <div key={label}><span>{label}</span><strong>{loading ? '...' : value}</strong><small>Live from Supabase</small></div>)}</div><section className="dashboard-table"><div className="table-heading"><div><span className="eyebrow">Pipeline</span><h2>Recent enquiries</h2></div><div className="table-tools"><div className="search"><input aria-label="Search enquiries" placeholder="Search enquiries" value={search} onChange={(event) => setSearch(event.target.value)} /></div><select aria-label="Filter status" value={filter} onChange={(event) => setFilter(event.target.value)}><option>All</option>{statuses.map((status) => <option key={status}>{status}</option>)}</select></div></div><div className="table-scroll"><table><thead><tr><th>Name</th><th>Company</th><th>Country</th><th>Service</th><th>Budget</th><th>Date</th><th>Status</th></tr></thead><tbody>{visibleEnquiries.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.company_name || '-'}</td><td>{item.country || '-'}</td><td>{item.service}</td><td>{item.budget || '-'}</td><td>{new Date(item.created_at).toLocaleDateString()}</td><td><select className="status-select" value={item.status} onChange={(event) => updateStatus(item.id, event.target.value)}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></td></tr>)}</tbody></table>{!visibleEnquiries.length && <p className="empty-state">No enquiries match this view.</p>}</div></section><section className="dashboard-table"><div className="table-heading"><div><span className="eyebrow">Contacts</span><h2>Recent contact messages</h2></div></div><div className="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Message</th><th>Date</th></tr></thead><tbody>{contacts.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.email}</td><td>{item.phone || '-'}</td><td>{item.message}</td><td>{new Date(item.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>{!contacts.length && <p className="empty-state">No contact messages yet.</p>}</div></section><section className="dashboard-table project-manager"><div className="table-heading"><div><span className="eyebrow">Portfolio</span><h2>Project management</h2></div><button className="button primary" onClick={() => openProjectEditor(emptyProject)}><Plus size={15} /> Add project</button></div><div className="project-admin-list">{projects.map((item) => <article key={item.id}><div><span className="tag">{item.category || 'Case study'}</span><h3>{item.title}</h3><p>{item.description}</p></div><div className="project-admin-actions"><button aria-label={`Edit ${item.title}`} onClick={() => openProjectEditor({ ...item, technologies: (item.technologies || []).join(', ') })}><Save size={15} /></button><button aria-label={`Delete ${item.title}`} onClick={() => deleteProject(item.id)}><Trash2 size={15} /></button></div></article>)}</div></section>{project && <div className="modal-backdrop"><form className="project-modal" onSubmit={saveProject}><button type="button" className="modal-close" onClick={closeProjectEditor} disabled={savingProject} aria-label="Close project editor"><X /></button><span className="eyebrow">{project.id ? 'Edit project' : 'New project'}</span><h2>Project details</h2><label>Title<input name="title" defaultValue={project.title} required disabled={savingProject} /></label><label>Category<input name="category" defaultValue={project.category} disabled={savingProject} /></label><label>Description<textarea name="description" defaultValue={project.description} rows="4" required disabled={savingProject} /></label><label>Technologies<input name="technologies" defaultValue={project.technologies} placeholder="React, Python, Supabase" disabled={savingProject} /></label><div className="project-image-field"><label htmlFor="project-image-file">Project image</label><input id="project-image-file" className="project-image-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={selectProjectImage} disabled={savingProject} aria-describedby="project-image-help" /><small id="project-image-help">PNG, JPEG or WebP. Maximum file size: 5 MB.</small>{selectedImagePreview || project.image_url ? <img className="project-image-preview" src={selectedImagePreview || project.image_url} alt={`${project.title || 'Project'} preview`} /> : <div className="project-image-empty"><Image size={24} /><span>No project image selected</span></div>}</div>{projectError && <div className="form-error" role="alert">{projectError}</div>}{projectSaveStage === 'uploading' && <p className="project-upload-status" role="status"><LoaderCircle size={16} className="project-upload-spinner" /> Uploading image…</p>}{projectSaveStage === 'saving' && <p className="project-upload-status" role="status"><LoaderCircle size={16} className="project-upload-spinner" /> Saving project…</p>}<label className="check-label"><input type="checkbox" name="featured" defaultChecked={project.featured} disabled={savingProject} /> Featured project</label><button className="button primary" type="submit" disabled={savingProject}>{savingProject ? <><LoaderCircle size={15} className="project-upload-spinner" /> {projectSaveStage === 'uploading' ? 'Uploading image…' : 'Saving project…'}</> : <><Check size={15} /> Save project</>}</button></form></div>}</main>
+  return (
+    <main className="dashboard">
+      <div className="dashboard-top">
+        <div>
+          <span className="eyebrow">Synsphere workspace</span>
+          <h1>Good morning, team.</h1>
+        </div>
+        <div className="hero-actions">
+          <button className="button ghost" onClick={loadWorkspace}><RefreshCw size={15} /> Refresh</button>
+          <button className="button ghost" onClick={() => supabase.auth.signOut()}><LogOut size={15} /> Sign out</button>
+        </div>
+      </div>
+      {authError && <div className="form-error" role="alert">{authError}</div>}
+      {message && <div className="success"><Check size={16} /> {message}</div>}
+
+      <nav className="dashboard-section-nav" aria-label="Admin dashboard sections">
+        <div className="dashboard-section-nav__items">
+          {dashboardSections.map(({ id, label }) => (
+            <button
+              type="button"
+              className={`dashboard-section-nav__button${activeSection === id ? ' is-active' : ''}`}
+              aria-current={activeSection === id ? 'page' : undefined}
+              key={id}
+              onClick={() => setActiveSection(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {activeSection === 'overview' && (
+        <div className="dashboard-stats" id="overview">
+          {[[enquiries.length, 'Total enquiries'], [newCount, 'New enquiries'], [discussionCount, 'In discussion'], [projects.length, 'Total projects'], [contacts.length, 'Contact messages']].map(([value, label]) => (
+            <div key={label}>
+              <span>{label}</span>
+              <strong>{loading ? '...' : value}</strong>
+              <small>Live from Supabase</small>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeSection === 'enquiries' && <section className="dashboard-table" id="enquiries">
+        <div className="table-heading">
+          <div><span className="eyebrow">Pipeline</span><h2>Recent enquiries</h2></div>
+          <div className="table-tools">
+            <div className="search">
+              <input aria-label="Search enquiries" placeholder="Search enquiries" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </div>
+            <select aria-label="Filter status" value={filter} onChange={(event) => setFilter(event.target.value)}>
+              <option>All</option>
+              {statuses.map((status) => <option key={status}>{status}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Name</th><th>Company</th><th>Country</th><th>Service</th><th>Budget</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+              {visibleEnquiries.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.name}</td><td>{item.company_name || '-'}</td><td>{item.country || '-'}</td>
+                  <td>{item.service}</td><td>{item.budget || '-'}</td><td>{new Date(item.created_at).toLocaleDateString()}</td>
+                  <td>
+                    <select className="status-select" value={item.status} onChange={(event) => updateStatus(item.id, event.target.value)}>
+                      {statuses.map((status) => <option key={status}>{status}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!visibleEnquiries.length && <p className="empty-state">No enquiries match this view.</p>}
+        </div>
+      </section>}
+
+      {activeSection === 'contact-messages' && <section className="dashboard-table" id="contact-messages">
+        <div className="table-heading">
+          <div><span className="eyebrow">Contacts</span><h2>Recent contact messages</h2></div>
+        </div>
+        <div className="table-scroll">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Message</th><th>Date</th></tr></thead>
+            <tbody>
+              {contacts.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.name}</td><td>{item.email}</td><td>{item.phone || '-'}</td>
+                  <td>{item.message}</td><td>{new Date(item.created_at).toLocaleDateString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!contacts.length && <p className="empty-state">No contact messages yet.</p>}
+        </div>
+      </section>}
+
+      {activeSection === 'projects' && <>
+      <section className="dashboard-table project-manager" id="projects">
+        <div className="table-heading">
+          <div><span className="eyebrow">Portfolio</span><h2>Project management</h2></div>
+          <button className="button primary" onClick={() => openProjectEditor(emptyProject)}><Plus size={15} /> Add project</button>
+        </div>
+        <div className="project-admin-list">
+          {projects.map((item) => (
+            <article key={item.id}>
+              <div>
+                <span className="tag">{item.category || 'Case study'}</span>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </div>
+              <div className="project-admin-actions">
+                <button aria-label={`Edit ${item.title}`} onClick={() => openProjectEditor({ ...item, technologies: (item.technologies || []).join(', ') })}><Save size={15} /></button>
+                <button aria-label={`Delete ${item.title}`} onClick={() => deleteProject(item.id)}><Trash2 size={15} /></button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {project && (
+        <div className="modal-backdrop">
+          <form className="project-modal" onSubmit={saveProject}>
+            <button type="button" className="modal-close" onClick={closeProjectEditor} disabled={savingProject} aria-label="Close project editor"><X /></button>
+            <span className="eyebrow">{project.id ? 'Edit project' : 'New project'}</span>
+            <h2>Project details</h2>
+            <label>Title<input name="title" defaultValue={project.title} required disabled={savingProject} /></label>
+            <label>Category<input name="category" defaultValue={project.category} disabled={savingProject} /></label>
+            <label>Description<textarea name="description" defaultValue={project.description} rows="4" required disabled={savingProject} /></label>
+            <label>Technologies<input name="technologies" defaultValue={project.technologies} placeholder="React, Python, Supabase" disabled={savingProject} /></label>
+            <div className="project-image-field">
+              <label htmlFor="project-image-file">Project image</label>
+              <input id="project-image-file" className="project-image-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={selectProjectImage} disabled={savingProject} aria-describedby="project-image-help" />
+              <small id="project-image-help">PNG, JPEG or WebP. Maximum file size: 5 MB.</small>
+              {selectedImagePreview || project.image_url
+                ? <img className="project-image-preview" src={selectedImagePreview || project.image_url} alt={`${project.title || 'Project'} preview`} />
+                : <div className="project-image-empty"><Image size={24} /><span>No project image selected</span></div>}
+            </div>
+            {projectError && <div className="form-error" role="alert">{projectError}</div>}
+            {projectSaveStage === 'uploading' && <p className="project-upload-status" role="status"><LoaderCircle size={16} className="project-upload-spinner" /> Uploading image…</p>}
+            {projectSaveStage === 'saving' && <p className="project-upload-status" role="status"><LoaderCircle size={16} className="project-upload-spinner" /> Saving project…</p>}
+            <label className="check-label"><input type="checkbox" name="featured" defaultChecked={project.featured} disabled={savingProject} /> Featured project</label>
+            <button className="button primary" type="submit" disabled={savingProject}>
+              {savingProject
+                ? <><LoaderCircle size={15} className="project-upload-spinner" /> {projectSaveStage === 'uploading' ? 'Uploading image…' : 'Saving project…'}</>
+                : <><Check size={15} /> Save project</>}
+            </button>
+          </form>
+        </div>
+      )}
+      </>}
+
+      {activeSection === 'partners' && <PartnerManagement />}
+      {activeSection === 'careers-vacancies' && <JobVacancyManagement onMessage={setMessage} />}
+      {activeSection === 'job-applications' && <JobApplicationsManagement onMessage={setMessage} />}
+      {activeSection === 'website-statistics' && <WebsiteStatistics onMessage={setMessage} />}
+    </main>
+  )
 }
 
 export default AdminWorkspace

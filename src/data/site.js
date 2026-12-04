@@ -11,11 +11,3 @@ export const company = {
   phone: import.meta.env.VITE_COMPANY_PHONE || '',
   location: 'Bengaluru, Karnataka, India',
 }
-
-// Replace these editable values with verified company figures before publication.
-export const stats = [
-  { value: '50+', label: 'Projects shipped' },
-  { value: '20+', label: 'Business partners' },
-  { value: '10+', label: 'Countries reached' },
-  { value: '99%', label: 'Client satisfaction' },
-]

@@ -34,13 +34,23 @@ alter table public.contacts enable row level security;
 alter table public.website_statistics enable row level security;
 
 drop policy if exists "Public can create enquiries" on public.enquiries;
-create policy "Public can create enquiries" on public.enquiries for insert to anon, authenticated with check (true);
+create policy "Public can create enquiries" on public.enquiries for insert to anon, authenticated with check (status = 'New');
+revoke insert on table public.enquiries from PUBLIC, anon, authenticated;
+revoke insert (id, name, company_name, email, phone, country, service, budget, timeline, project_description, attachment_url, source, status, created_at, updated_at)
+  on table public.enquiries from PUBLIC, anon, authenticated;
+grant insert (name, company_name, email, phone, country, service, budget, timeline, project_description, attachment_url, source)
+  on table public.enquiries to anon, authenticated;
 drop policy if exists "Public can view projects" on public.projects;
 create policy "Public can view projects" on public.projects for select to anon, authenticated using (true);
 drop policy if exists "Public can view services" on public.services;
 create policy "Public can view services" on public.services for select to anon, authenticated using (true);
 drop policy if exists "Public can create contacts" on public.contacts;
 create policy "Public can create contacts" on public.contacts for insert to anon, authenticated with check (true);
+revoke insert on table public.contacts from PUBLIC, anon, authenticated;
+revoke insert (id, name, email, phone, message, created_at)
+  on table public.contacts from PUBLIC, anon, authenticated;
+grant insert (name, email, phone, message)
+  on table public.contacts to anon, authenticated;
 drop policy if exists "Public can read website statistics" on public.website_statistics;
 create policy "Public can read website statistics" on public.website_statistics for select to anon, authenticated using (true);
 

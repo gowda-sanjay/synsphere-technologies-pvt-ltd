@@ -5,6 +5,29 @@ import { createContact, createEnquiry, isSupabaseConfigured, uploadEnquiryAttach
 import FormattedText from '../components/FormattedText'
 
 const serviceOptions = ['Software Development', 'Web Development', 'Mobile Development', 'Data Collection', 'Data Processing', 'Data Annotation', 'Data Analytics', 'AI/ML', 'Generative AI', 'Automation', 'API Integration', 'Technical Support', 'Other']
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+const attachmentMimeTypes = new Map([
+  ['pdf', 'application/pdf'],
+  ['doc', 'application/msword'],
+  ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['png', 'image/png'],
+  ['jpg', 'image/jpeg'],
+  ['jpeg', 'image/jpeg'],
+])
+
+function validateAttachment(file) {
+  if (!file || !file.name) return ''
+  if (file.size === 0) return 'The selected file is empty. Choose a valid attachment.'
+  if (file.size > MAX_ATTACHMENT_BYTES) return 'Attachments must be 10 MB or smaller.'
+
+  const extension = file.name.split('.').pop()?.toLowerCase()
+  const expectedMimeType = extension ? attachmentMimeTypes.get(extension) : null
+  if (!expectedMimeType || file.type.toLowerCase() !== expectedMimeType) {
+    return 'Unsupported file. Choose a PDF, DOC, DOCX, PNG, JPG, or JPEG file with a matching file type.'
+  }
+
+  return ''
+}
 
 function OfficialEmailContacts() {
   return <div className="official-email-list" aria-label="Official email contacts">
@@ -22,23 +45,56 @@ function OfficialEmailContacts() {
 function ContactPage() {
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+  const [attachmentError, setAttachmentError] = useState('')
   const [sending, setSending] = useState(false)
+
+  function handleAttachmentChange(event) {
+    setAttachmentError(validateAttachment(event.currentTarget.files?.[0]))
+  }
+
   async function submit(event) {
     event.preventDefault()
     const formElement = event.currentTarget
     const form = new FormData(formElement)
-    if (!form.get('name') || !form.get('email') || !form.get('service') || !form.get('description')) { setError('Please complete the required fields so we can understand your request.'); return }
+    const value = (name) => String(form.get(name) ?? '').trim()
+    const attachment = form.get('attachment')
+    const name = value('name')
+    const email = value('email')
+    const service = value('service')
+    const description = value('description')
+    const attachmentValidationError = validateAttachment(attachment)
+    if (attachmentValidationError) {
+      setAttachmentError(attachmentValidationError)
+      return
+    }
+    setAttachmentError('')
+    if (!name || !email || !service || !description) {
+      setError('Please complete the required fields so we can understand your request.')
+      return
+    }
     setSending(true); setError('')
     try {
       let attachmentUrl = null
       try {
-        attachmentUrl = await uploadEnquiryAttachment(form.get('attachment'))
+        attachmentUrl = await uploadEnquiryAttachment(attachment)
       } catch (attachmentError) {
         console.warn('Synsphere attachment upload failed; continuing without attachment:', attachmentError)
       }
-      await createEnquiry({ name: form.get('name'), company_name: form.get('company'), email: form.get('email'), phone: form.get('phone'), country: form.get('country'), service: form.get('service'), budget: form.get('budget'), timeline: form.get('timeline'), project_description: form.get('description'), attachment_url: attachmentUrl, source: form.get('source') })
+      await createEnquiry({
+        name,
+        company_name: value('company'),
+        email,
+        phone: value('phone'),
+        country: value('country'),
+        service,
+        budget: value('budget'),
+        timeline: value('timeline'),
+        project_description: description,
+        attachment_url: attachmentUrl,
+        source: value('source'),
+      })
       try {
-        await createContact({ name: form.get('name'), email: form.get('email'), phone: form.get('phone'), message: form.get('description') })
+        await createContact({ name, email, phone: value('phone'), message: description })
       } catch (contactError) {
         console.warn('Synsphere contact mirror insert failed after enquiry was stored:', contactError)
       }
@@ -115,7 +171,18 @@ function ContactPage() {
                 </select>
               </label>
               <label className="full">Project description *<textarea name="description" rows="5" placeholder="What would you like to make possible?" required /></label>
-              <label className="full">File upload<input name="attachment" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" /></label>
+              <label className="full">File upload
+                <input
+                  name="attachment"
+                  type="file"
+                  accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                  onChange={handleAttachmentChange}
+                  aria-invalid={Boolean(attachmentError)}
+                  aria-describedby={attachmentError ? 'contact-attachment-error' : undefined}
+                />
+                <small>PDF, DOC, DOCX, PNG, JPG, or JPEG. Maximum file size: 10 MB.</small>
+                {attachmentError && <small id="contact-attachment-error" className="form-error" role="alert">{attachmentError}</small>}
+              </label>
               <label className="full">How did you hear about us?<input name="source" placeholder="Search, referral, LinkedIn..." /></label>
             </div>
             <button className="button primary" type="submit" disabled={sending}>

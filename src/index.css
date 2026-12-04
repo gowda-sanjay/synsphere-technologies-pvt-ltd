@@ -603,6 +603,17 @@ h4 {
   padding: 24px 32px;
 }
 
+.public-empty-state {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px;
+  border: 1px solid rgba(61, 110, 169, .16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--muted);
+  text-align: center;
+}
+
 .stat {
   padding: 18px;
   border-radius: 14px;
@@ -1370,6 +1381,19 @@ h4 {
   max-width: 900px;
 }
 
+.legal-draft-notice {
+  margin-bottom: 32px;
+  padding: 18px 20px;
+  border: 1px solid rgba(8, 123, 255, .25);
+  border-radius: 14px;
+  background: rgba(232, 244, 255, .75);
+  color: var(--ink);
+}
+
+.legal-draft-notice p {
+  margin: 8px 0 0;
+}
+
 .legal-copy h2 {
   font-size: 32px;
 }
@@ -2076,6 +2100,57 @@ h4 {
   align-items: end;
   justify-content: space-between;
   gap: 20px;
+}
+
+.dashboard nav.dashboard-section-nav {
+  width: 100%;
+  min-width: 0;
+  margin: 17px 0 20px;
+}
+
+.dashboard .dashboard-section-nav__items {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dashboard .dashboard-section-nav__button {
+  display: inline-flex;
+  width: fit-content;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 12px 18px;
+  border: 1px solid #c9ddf2;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .85);
+  box-shadow: 0 4px 12px rgba(30, 80, 140, .08);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, translate .18s ease;
+}
+
+.dashboard .dashboard-section-nav__button:hover {
+  border-color: #087bff;
+  box-shadow: 0 6px 16px rgba(30, 80, 140, .14);
+  translate: 0 -1px;
+}
+
+.dashboard .dashboard-section-nav__button.is-active,
+.dashboard .dashboard-section-nav__button.is-active:hover {
+  border-color: #087bff;
+  background: #087bff;
+  box-shadow: 0 6px 16px rgba(8, 123, 255, .2);
+  color: #fff;
 }
 
 .dashboard h1 {

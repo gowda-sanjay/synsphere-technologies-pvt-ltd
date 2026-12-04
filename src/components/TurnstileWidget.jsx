@@ -61,15 +61,22 @@ export default function TurnstileWidget({ siteKey, resetSignal, onToken, onError
             setLoadError('')
           },
           'expired-callback': () => {
+            const message = 'Verification expired. Please complete it again.'
             callbacksRef.current.onToken('')
-            setLoadError('Verification expired. Please complete it again.')
+            setLoadError(message)
+            callbacksRef.current.onError(message)
+          },
+          'timeout-callback': () => {
+            const message = 'Verification timed out. Please complete it again.'
+            callbacksRef.current.onToken('')
+            setLoadError(message)
+            callbacksRef.current.onError(message)
           },
           'error-callback': () => {
             callbacksRef.current.onToken('')
             setLoadError('Verification could not be completed. Please try again.')
             callbacksRef.current.onError('Verification could not be completed. Please try again.')
           },
-          'timeout-callback': () => callbacksRef.current.onToken(''),
         })
       })
       .catch(() => {
